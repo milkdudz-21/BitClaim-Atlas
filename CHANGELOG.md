@@ -1,5 +1,11 @@
 # BitClaim Atlas changelog
 
+## 1.3.0
+
+- Show only gathering sources with confirmed resource or wild creature markers in the current region.
+- Automatically switch from an empty target to a confirmed alternative. Hide the dropdown when fewer than two options qualify.
+- Remove unverified alternative names from task descriptions.
+
 ## 1.2.1
 
 - Use wild creature spawn IDs for hunting across ten tiers and point to the closest known spawn.

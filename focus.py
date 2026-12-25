@@ -301,8 +301,6 @@ def ordered_tasks(data,goals,routes,info,profile):
             action='Gather'
             detail='  ·  '.join(filter(None,[source['site'],source.get('tool'),
                 f"{source['chance']:.2%} per effort" if source.get('chance') else ('Wild spawn' if source.get('creature') else 'Yield varies')]))
-            others=[x['site'] for x in map_sources(info[k]['gather']) if x['site']!=source['site']]
-            if others:detail+=' / Other sources: '+', '.join(others[:6])
             if info[k].get('description'):detail+=' / '+info[k]['description']
         elif info.get(k,{}).get('vendor'):
             action='Buy'

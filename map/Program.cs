@@ -142,7 +142,7 @@ internal sealed class MapWindow : Form {
   loadingCatalog=true;
   try{
    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(20)};
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.1");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.3.0");
    var updated=ParseCatalog(await client.GetStringAsync("https://bitjita.com/api/resources")).UnionBy(catalog,x=>x.Id).ToList();
    if(IsDisposed||Disposing)return;
    catalog.Clear();catalog.AddRange(updated);FillTabs("BitJita updated");
@@ -185,6 +185,7 @@ internal sealed class MapWindow : Form {
  private void UpdateRegion(int region){
    if(!Regions.Contains(region)||region==prefs.Region)return;
    prefs.Region=region;
+   _=Scan();
 
    Text=Caption;
    foreach(var label in statusLabels.Values)
@@ -193,7 +194,67 @@ internal sealed class MapWindow : Form {
 
  }
 
- private record Target(long Node,bool Creature,string Site,int Tier,int Region,string Player,string Name);
+ private readonly Dictionary<(int,long),bool> coverage=new();
+ private Target? active;
+ private WebView2? scanner;
+ private string resultPath="";
+ private int scanEpoch;
+ private void Report(){
+  if(active==null || resultPath=="")return;
+  var known=active.Options.Where(k=>coverage.ContainsKey((prefs.Region,k))).ToArray();
+  var found=known.Where(k=>coverage[(prefs.Region,k)]).ToArray();
+  try{
+   File.WriteAllText(resultPath+".tmp",JsonSerializer.Serialize(new {active.Revision,Region=prefs.Region,known,found}));
+   File.Move(resultPath+".tmp",resultPath,true);
+  }catch(IOException){}
+ }
+ private void Observe(object? sender,CoreWebView2WebMessageReceivedEventArgs e){
+  if(active==null || !e.Source.StartsWith("https://bitjita.com/map",StringComparison.Ordinal))return;
+  using var doc=JsonDocument.Parse(e.WebMessageAsJson);
+  var data=doc.RootElement;
+  if(data.ValueKind!=JsonValueKind.Object || !data.TryGetProperty("atlasMarkers",out var entries)
+     || !data.TryGetProperty("area",out var area) || area.GetInt32()!=prefs.Region)return;
+  foreach(var pair in entries.EnumerateObject()){
+   if(long.TryParse(pair.Name,out var k) && active.Options.Contains(k))
+    coverage[(prefs.Region,k)]=pair.Value.GetBoolean();
+  }
+  Report();
+ }
+ private Task? scannerReady;
+ private async Task InitScanner(){
+    scanner=new WebView2{Location=new Point(-420,0),Size=new Size(400,300)};
+    Controls.Add(scanner);scanner.SendToBack();
+    var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(folder,"MarkerIndex"));
+    await scanner.EnsureCoreWebView2Async(env);
+    scanner.CoreWebView2.WebMessageReceived+=Observe;
+    await scanner.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(TrimScript);
+    }
+ private async Task Scan(){
+  if(active==null || !ready)return;
+  int epoch=++scanEpoch;
+  Report();
+  var region=prefs.Region;
+  var ids=active.Options.Where(k=>k!=prefs.ResourceId && !coverage.ContainsKey((region,k))).ToArray();
+  if(ids.Length==0)return;
+  try{
+   await (scannerReady??=InitScanner());
+   if(epoch!=scanEpoch)return;
+   foreach(var group in ids.GroupBy(k=>k<0))foreach(var batch in group.Chunk(3)){
+    if(epoch!=scanEpoch || IsDisposed)return;
+    string filter=(group.Key?"&mob=":"&res=")+string.Join(",",batch.Select(x=>Math.Abs(x)));
+    scanner!.CoreWebView2.Navigate("https://bitjita.com/map"+new Uri(DalenUrl).Fragment.Split("&res=")[0]+filter+"&r="+region);
+    for(int i=0;i<60 && epoch==scanEpoch && batch.Any(k=>!coverage.ContainsKey((region,k)));i++)
+     await Task.Delay(300);
+   }
+   if(epoch==scanEpoch)scanner!.CoreWebView2.Navigate("about:blank");
+  }catch(Exception){
+   if(epoch==scanEpoch){
+    scanner?.Dispose();scanner=null;scannerReady=null;
+    Report();
+   }
+  }
+ }
+ private record Target(long Revision,long[] Options,long Node,bool Creature,string Site,int Tier,int Region,string Player,string Name);
  public MapWindow() {
   var args=Environment.GetCommandLineArgs();
   if(args.Length==3 && long.TryParse(args[2],out var handle) &&
@@ -227,6 +288,7 @@ internal sealed class MapWindow : Form {
   }
   if(args.Length>=2 && int.TryParse(args[1],out int parent)){
    var targetPath=Path.Combine(folder,"target-"+parent+".json");
+   resultPath=Path.ChangeExtension(targetPath,"markers");
    var watch=new System.Windows.Forms.Timer{Interval=200};
    string last="";
    void ReadTarget(){
@@ -235,7 +297,8 @@ internal sealed class MapWindow : Form {
      if(raw==last)return;
      var t=JsonSerializer.Deserialize<Target>(raw);
      if(t==null || t.Node<=0)return;
-     prefs.Region=t.Region;
+     if(active==null || active.Player!=t.Player || active.Region!=t.Region)prefs.Region=t.Region;
+     active=t;
      prefs.PlayerId=t.Player;
      prefs.PlayerName=t.Name;
      // Negative internal keys keep creatures distinct from resources with the same ID.
@@ -247,6 +310,7 @@ internal sealed class MapWindow : Form {
       FillTabs("Planner");
      }
      SelectHit(t.Node);
+     _=Scan();
      Text=Caption;
      if(host==IntPtr.Zero)TopMost=true;
      if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
@@ -342,7 +406,9 @@ internal sealed class MapWindow : Form {
    };
    await map.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(TrimScript);
    map.CoreWebView2.NavigationCompleted += (_,e) => { if (!e.IsSuccess) Text = "BitCraft Map — load failed; use Reload"; else { ApplyCenter(); Text = Caption; _ = map.CoreWebView2.ExecuteScriptAsync("window.__bcTrimHeader?.("+(trimHeader?"true":"false")+")"); } };
+   map.CoreWebView2.WebMessageReceived+=Observe;
    map.Source = new Uri(WithPlayer(RegionUrl));
+   _=Scan();
    await LoadCatalog();
   } catch(Exception ex) { MessageBox.Show(this,ex.Message,"Map startup error"); } };
   FormClosing += (_,_) => SavePreferences();
@@ -399,7 +465,7 @@ internal sealed class MapWindow : Form {
   results.Items.Add(new PlayerChoice("Current player",prefs.PlayerId));
   search.Click+=async (_,_)=>{var q=query.Text.Trim(); if(q.Length<2)return; search.Enabled=false;results.Items.Clear();try {
    if(q.All(char.IsAsciiDigit)){results.Items.Add(new PlayerChoice("Player ID",q));return;}
-   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.1");
+   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.3.0");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://bitjita.com/api/players?q="+Uri.EscapeDataString(q)));
    if(dialog.IsDisposed)return;
    foreach(var player in doc.RootElement.GetProperty("players").EnumerateArray()) if(player.TryGetProperty("entityId",out var id)&&player.TryGetProperty("username",out var name))results.Items.Add(new PlayerChoice(name.ToString(),id.ToString()));
@@ -509,6 +575,22 @@ internal sealed class MapWindow : Form {
      return best;
    }
    function guide(map) {
+     // Only actual regional marker lists qualify a recipe alternative.
+     let lastReport='';
+     setInterval(()=>{
+       const entries={};
+       for(const [key,nodes] of map.extraByType){
+         const m=/^(res|mob):([0-9]+)$/.exec(key);
+         if(!m)continue;
+         const mob=m[1]==='mob';
+         entries[(mob?'-':'')+m[2]]=nodes.some(n=>n.cat===(mob?'mob-spawn':'res-node')
+            && String(n.kind)===m[2] && (n.region==null || Number(n.region)===region));
+       }
+       const msg={atlasMarkers:entries,area:region};
+       const sig=JSON.stringify(msg);
+       if(sig!==lastReport){lastReport=sig;window.chrome.webview.postMessage(msg);}
+     },350);
+
      const layer=document.createElement('canvas');
      layer.style.cssText='position:fixed;pointer-events:none;z-index:30;display:none';
      layer.setAttribute('aria-hidden','true');

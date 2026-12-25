@@ -252,6 +252,9 @@ class Window(OverlayMode,QMainWindow):
         drawer_layout=QVBoxLayout(self.drawer)
         drawer_layout.setContentsMargins(8,4,8,8)
         self.node_label=label('','accent')
+        self.marker_file=self.target_file.with_suffix('.markers')
+        self.marker_timer=QTimer(self)
+        self.marker_timer.timeout.connect(self.read_markers)
         self.site_picker=QComboBox()
         self.site_picker.setMinimumContentsLength(14)
         self.site_picker.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -489,36 +492,63 @@ class Window(OverlayMode,QMainWindow):
         target=cell.data(Qt.UserRole) if cell else None
         if not target:return
         key,source=target
-        self.site_key=key
-        self.site_picker.clear()
-        for choice in source.get('choices',[source]):
-            self.site_picker.addItem(choice['site'],choice)
-        self.site_picker.setVisible(self.site_picker.count()>1)
-        self.change_site(0)
-
-    def change_site(self,index):
-        key=self.site_key
-        source=self.site_picker.itemData(index)
-        if not source:return
-        if source.get('node'):
-            self.show_node(source)
+        choices=source.get('choices',[source])
+        if all(x.get('node') for x in choices):
+            self.begin_sites(choices)
             return
-        # Imported Sync recipes predate node IDs. Resolve the exact selected site.
         def resolve():
             data=item_details(key)
-            match=next((x for x in data['gather'] if x['site']==source['site'] and x.get('node')),None)
-            if match:
-                file=ROOT/'recipes'/(key.replace('cargo:','cargo-').replace('item:','')+'.json')
-                file.write_text(json.dumps(data))
-            return match,data['gather']
-        def resolved(result):
-            match,sites=result
-            by_name={s['site']:s for s in sites if s.get('node')}
-            for i in range(self.site_picker.count()):
-                name=self.site_picker.itemText(i)
-                if name in by_name:self.site_picker.setItemData(i,by_name[name])
-            self.show_node(match)
-        self.run(resolve,resolved,'Looking up '+source['site']+'…')
+            file=ROOT/'recipes'/(key.replace('cargo:','cargo-').replace('item:','')+'.json')
+            file.write_text(json.dumps(data))
+            by_name={s['site']:s for s in data['gather'] if s.get('node')}
+            return [s if s.get('node') else by_name[s['site']] for s in choices
+                    if s.get('node') or s['site'] in by_name]
+        self.run(resolve,self.begin_sites,'Checking map sources…')
+
+    def begin_sites(self,choices):
+        self.sites={int(s['node'])*(-1 if s.get('creature') else 1):s for s in choices}
+        self.site_picker.clear()
+        self.site_picker.hide()
+        self.show_node(next(iter(self.sites.values()),None))
+
+    def change_site(self,index):
+        if index>=0:self.show_node(self.site_picker.itemData(index))
+
+    def read_markers(self):
+        if not self.map_open:
+            self.marker_timer.stop()
+            return
+        try:
+            report=json.loads(self.marker_file.read_text())
+        except (ValueError,OSError):
+            report={}
+        if report.get('Revision')!=self.revision:
+            if time.monotonic()-self.started>20:self.node_label.setText('Map data unavailable · retry')
+            return
+        elapsed=time.monotonic()-self.started
+        if report==self.previous and not (report['found'] and self.current_site not in report['found'] and elapsed>12):
+            if not report['found'] and len(report['known'])<len(self.sites) and time.monotonic()-self.started>30:
+                self.node_label.setText('No locations confirmed · click task to retry')
+            return
+        if self.site_picker.view().isVisible() and self.previous and self.previous["Region"]==report["Region"]:return
+        self.previous=report
+        found=[k for k in self.sites if k in report['found']]
+        region='R'+str(report['Region'])
+        if self.current_site not in found and found and (self.current_site in report['known'] or time.monotonic()-self.started>12):
+            self.show_node(self.sites[found[0]])
+            return
+        self.site_picker.clear()
+        for k in found:
+            self.site_picker.addItem(self.sites[k]['site'],self.sites[k])
+        self.site_picker.setVisible(len(found)>1 and self.current_site in found)
+        if self.current_site in found:
+            self.site_picker.setCurrentIndex(found.index(self.current_site))
+            self.node_label.setText(region if len(found)>1 else self.sites[found[0]]['site']+'  ·  '+region)
+        elif not found and len(report['known'])==len(self.sites):
+            self.node_label.setText('No mapped sources in '+region)
+            self.detail.setText('Bitjita has no locations for this item in '+region+'.')
+        else:
+            self.node_label.setText('Checking locations  ·  '+region)
 
     def slide_frame(self,height):
         self.drawer.setFixedHeight(height)
@@ -562,16 +592,20 @@ class Window(OverlayMode,QMainWindow):
         folder=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent/'dist'
         exe=folder/'AtlasMap.exe'
         player={} if self.demo else self.profile or {}
-        payload=dict(Node=int(source['node']),Creature=bool(source.get('creature')),Site=source['site'],Tier=int(source.get('tier') or 0),
+        self.current_site=int(source['node'])*(-1 if source.get('creature') else 1)
+        self.revision=time.time_ns()
+        self.started=time.monotonic()
+        self.previous=None
+        payload=dict(Options=list(self.sites),Node=int(source['node']),Creature=bool(source.get('creature')),Site=source['site'],Tier=int(source.get('tier') or 0),
                      Region=int(self.raw[0]['regionId']),Player=str(player.get('pid','')),
-                     Name=player.get('name',''),Revision=time.time_ns())
+                     Name=player.get('name',''),Revision=self.revision)
         try:
             self.target_file.parent.mkdir(parents=True,exist_ok=True)
             temp=self.target_file.with_suffix('.tmp')
             temp.write_text(json.dumps(payload))
             temp.replace(self.target_file)
-            multiple=self.site_picker.count()>1
-            self.node_label.setText(('' if multiple else source['site']+'   ·   ')+'R'+str(payload['Region']))
+            self.node_label.setText('Checking locations…')
+            self.marker_timer.start(300)
             self.site_picker.setToolTip(source['site']+' · '+source.get('tool',''))
             if not self.map_open:self.slide_map(True)
             if self.map_process is None or self.map_process.poll() is not None:
@@ -585,6 +619,7 @@ class Window(OverlayMode,QMainWindow):
     def closeEvent(self,event):
         if self.map_process and self.map_process.poll() is None:self.map_process.terminate()
         self.target_file.unlink(missing_ok=True)
+        self.marker_file.unlink(missing_ok=True)
         super().closeEvent(event)
 
     def current(self):

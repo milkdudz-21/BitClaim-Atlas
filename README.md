@@ -20,7 +20,9 @@ Load your character under **Focus player**, choose an upgrade and click **Scan i
 
 ### Choose a gathering source
 
-If an item drops from several nodes, use the dropdown above the map to change the target. Basic Flower opens Daisy. Select Daisies or Lavender to check another source. The map detail line shows the selected tool, skill and chance per effort. Switching the map target leaves the plan quantities unchanged.
+Click a gathering task to check Bitjita markers in the active region. The dropdown above the map appears only when two or more sources have confirmed locations. Additional choices can appear as checks finish. A single match appears as a label. Atlas switches to a mapped alternative if the preferred source returns zero markers. Unknown and empty sources stay out of the list.
+
+For example, in Region 12 the Basic Flower check found Daisy and Lavender. Daisies had no markers. Results can differ by region. A background WebView2 control checks alternatives in small batches and remembers results for the current map session. The map detail line shows the selected tool, skill and chance per effort. Switching the map target leaves the plan quantities unchanged.
 
 | Basic Flower in the planner | Basic Amber Resin in compact mode |
 | --- | --- |
