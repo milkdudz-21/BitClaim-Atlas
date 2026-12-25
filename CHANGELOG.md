@@ -1,5 +1,10 @@
 # BitClaim Atlas changelog
 
+## 1.5.0
+
+- Include the focused player's cart and wagon items and cargo in automatic stock checks and gathering calculations.
+- Added the Vehicles checkbox and a Vehicles column in both inventory layouts. Select a material to locate its vehicle.
+
 ## 1.4.0
 
 - Check inventory every 30 seconds and recalculate shortages in both planner layouts.

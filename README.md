@@ -16,7 +16,7 @@ Download [BitClaimAtlas.zip](https://github.com/milkdudz-21/BitClaim-Atlas/relea
 
 ## Automatic stock updates
 
-After loading a claim, Atlas checks inventory every 30 seconds in the background in normal and compact modes. Focus your character and leave **Bags** checked to count what you pick up. The remaining amount falls as Bitjita reports your materials. Completed gathering tasks drop off the list. The open map stays on its target.
+After loading a claim, Atlas checks inventory every 30 seconds in the background in normal and compact modes. Focus your character and leave **Bags** and **Vehicles** checked to count materials you carry or load into your carts and wagons. The remaining amount falls as Bitjita reports your materials. Completed gathering tasks drop off the list. The open map stays on its target.
 
 **Auto 30s** shows the last check time. Your selected stock sources still control totals. If an automatic request fails, Atlas keeps the previous counts, marks them stale and retries. Checks never overlap. A scan or manual refresh can delay the next check. Bitjita data can lag behind the game. Use **F5** to refresh research, claim supplies and skills as well.
 
@@ -130,7 +130,7 @@ Enter an exact character name under Focus player and press Enter or Load skills.
 
 - Select a task for its source, yield chance or station, tool and inputs. Hover for long details. You / Min shows current versus required skill. Gather quantities are shortages, not guaranteed yields. Craft steps show either prerequisite numbers or inputs in stock. Skill checks exclude access, equipped tools, knowledge and station availability.
 - The personal plan explores ingredient branches automatically, even through work that needs another specialist. It follows direct recipes and item-list outputs, preferring standard journals, ordinary fish and processing stone over salvage. Alternative methods may exist. Manual expansions take priority. Scans run up to 40 levels and 55 new item lookups at a time. Repeat Scan ingredients for unchecked tasks or after changing goals. Cargo sources include fishing, mining and plant roots. Local recipe lookups are reused for 24 hours.
-- Inventory shows materials by source. Filter by name and select a row to locate stacks. The checkboxes recalculate all views. Bags includes the player inventory and wallet. Cache counts unlocked Personal Cache items reported for the focused player by Bitjita, across claims. It starts enabled. Clear Cache under Count stock from to exclude it from planning. House includes the focused character’s returned home containers, even outside the selected claim. Claim includes reported claim buildings. Duplicate container IDs count once. Toolbelts, private settlement stashes and locked slots are excluded. Claim supplies remain a separate balance regardless of storage filters.
+- Inventory shows materials by source. Filter by name and select a row to locate stacks. The checkboxes recalculate all views. Bags includes the player inventory and wallet. Cache counts unlocked Personal Cache items reported for the focused player by Bitjita, across claims. It starts enabled. Clear Cache under Count stock from to exclude it from planning. Vehicles counts unlocked items and cargo from all carts and wagons Bitjita reports for your focused character. It starts enabled. Cart and wagon tiers I–III, Rickshaw Cart and Trader’s Cart are supported. Select an Inventory row to see the vehicle names. Unreported vehicles and other players’ vehicles are excluded. House includes the focused character’s returned home containers, even outside the selected claim. Claim includes reported claim buildings. Duplicate container IDs count once. Toolbelts, private settlement stashes and locked slots are excluded. Claim supplies remain a separate balance regardless of storage filters.
 - Sync now reloads skills, personal stock and the claim. Saved skills are labeled if unavailable. Inventory is read at runtime. The local plan stores the player name, ID, skill levels, goals and selected recipes. Review copied lists before sharing, especially inventory locations.
 
 ## Scope
@@ -206,7 +206,7 @@ Sample player levels used for comparison.
 
 ![Inventory](screenshots/inventory.png)
 
-Material totals split by bags, personal cache, home and settlement.
+The Vehicles column combines cart and wagon contents. This sample includes 70 Hexite Energy in a cart and 12 Azure Centro in a wagon.
 
 ![Fishing](screenshots/fishing.png)
 
