@@ -1,0 +1,8 @@
+dist/
+build/
+*.spec
+.venv/
+__pycache__/
+plans.*
+map/bin/
+map/obj/
