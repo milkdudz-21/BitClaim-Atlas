@@ -18,6 +18,31 @@ Download [BitClaimAtlas.zip](https://github.com/milkdudz-21/BitClaim-Atlas/relea
 
 Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to slide a map of its source into the top of the planner. For example, Greenhorn Gorbu opens the School of Greenhorn Gorbu. Click another row to update the attached map. Select **Hide map** to restore the full planner controls. The panel expands upward where screen space permits. In compact mode it stays on top with the planner.
 
+### Choose a gathering source
+
+If an item drops from several nodes, use the dropdown above the map to change the target. Basic Flower opens Daisy. Select Daisies or Lavender to check another source. The map detail line shows the selected tool, skill and chance per effort. Switching the map target leaves the plan quantities unchanged.
+
+| Basic Flower in the planner | Basic Amber Resin in compact mode |
+| --- | --- |
+| ![Daisy selected](screenshots/flowers.png) | ![Mature Beech Tree selected](screenshots/resin.png) |
+
+These defaults were checked against Bitjita's item sources and resource IDs. The planner considers your skills and available recipe data. Nodes may be absent in a particular region.
+
+| Tier | Flower | Amber resin and tree bark |
+| --- | --- | --- |
+| 1 | Daisy | Mature Beech Tree |
+| 2 | Peppermint | Mature Birch Tree |
+| 3 | Marigold | Mature Spruce Tree |
+| 4 | Rosemary | Mature Pine Tree |
+| 5 | Ghost Thyme | Mature Cypress Tree |
+| 6 | Desert Rose | Mature Maple Tree |
+| 7 | Golden Witlow | Mature Baobab Tree |
+| 8 | King of the Alps | Ficus Tree |
+| 9 | Citriformis | Mature Sapwood Tree |
+| 10 | White Lily | Wisteria Tree |
+
+### Other map targets
+
 For ocean fish, the map targets the **unbaited school** before chumming. All ten tiers use the fishing catalog, including School Of Mysterious Murky Oxy for tier 8. Previously saved recipes work without rescanning.
 
 | Azure Centro in the planner | Azure Centro in compact mode |
@@ -30,7 +55,7 @@ For Stone Carvings, Atlas prefers the corresponding Hieroglyphs over the guarant
 | --- | --- |
 | ![Stone Carvings map](screenshots/map.png) | ![Minimal map](screenshots/hud.png) |
 
-With the map focused, **F8** switches the minimal HUD, **Ctrl+F** searches resources, **F10** or right-click opens settings and the wheel zooms. The map starts with the claim region and passes your focused character ID to Bitjita for tracking. When player coordinates and nearby nodes are available, the cyan guide points toward the closest known node. Public locations can lag and do not guarantee a live spawn. Without tracking, pan and zoom manually. AtlasMap.exe renders the panel in the background. Start only BitClaimAtlas.exe.
+With the map focused, **F8** switches the minimal HUD, **Ctrl+F** searches resources, **F10** or right-click opens settings and the wheel zooms. The map starts with the claim region and passes your focused character ID to Bitjita for tracking. A cyan pointer marks the nearest known node to your live character. Rings mark up to five nearby nodes. A dashed line suggests the next stops. Amber guidance uses the labeled last known position or, if unavailable, the map center. Pan to change the search origin in map-center mode. Zoom in to separate dense clusters. The line indicates direction and does not account for terrain. Public locations can lag and do not guarantee a live spawn. Without tracking, pan and zoom manually. AtlasMap.exe renders the panel in the background. Start only BitClaimAtlas.exe.
 
 On first launch Atlas copies an existing local BitClaim Sync plan and recipe cache if available. Future edits are independent. Older recipes may need one online lookup on first click. Map settings and local requests are stored under %LOCALAPPDATA%/BitClaimAtlasMap. No game controls are automated.
 

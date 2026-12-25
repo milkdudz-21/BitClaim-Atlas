@@ -95,8 +95,23 @@ def map_sources(sources):
     # A full surveyor is a collected object. Its guaranteed yield would
     # otherwise outrank the world nodes in both old and new recipe caches.
     glyphs=[s for s in sources if s['site'].casefold().endswith('hieroglyphs')]
-    if not glyphs:return sources
-    return glyphs+[s for s in sources if s not in glyphs and not s['site'].endswith('Surveyor')]
+    if glyphs:
+        return glyphs+[s for s in sources if s not in glyphs and not s['site'].endswith('Surveyor')]
+
+    # Prefer standing wild nodes over loot containers and temporary states.
+    # Stable ordering preserves recipe yield order within each group.
+    def priority(s):
+        name=s['site'].casefold()
+        if re.match(r'^tier [0-9]+ ',name) or 'hexite infused' in name:return 4
+        if name=='daisy':return 0
+        if name=='daisies':return 1
+        if name.startswith('mature ') and name.endswith(' tree'):return 0
+        if name.startswith('young ') and name.endswith(' tree'):return 1
+        if name.endswith((' stash',' stump',' interior')) or name.startswith(('planted ','fully grown ','fertile ','snap trapped ')):return 5
+        if name.startswith(('exposed ','cracked ','glittering ','rich ')):return 4
+        if name.endswith((' quarry rock',' vein')):return 1
+        return 2
+    return sorted(sources,key=priority)
 
 
 def eligible(req,profile):
@@ -183,7 +198,8 @@ def ordered_tasks(data,goals,routes,info,profile):
         sources=map_sources(d.get('gather',[]))
         if sources:
             source=next((x for x in sources if eligible(x['req'],profile)),sources[0])
-            return source['req'],source
+            choices=[source]+[s for s in sources if s['site']!=source['site']]
+            return source['req'],dict(source,choices=choices)
         return [],None
 
     def tier_of(k):

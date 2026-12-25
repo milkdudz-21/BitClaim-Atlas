@@ -142,7 +142,7 @@ internal sealed class MapWindow : Form {
   loadingCatalog=true;
   try{
    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(20)};
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.1.0");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.0");
    var updated=ParseCatalog(await client.GetStringAsync("https://bitjita.com/api/resources")).UnionBy(catalog,x=>x.Id).ToList();
    if(IsDisposed||Disposing)return;
    catalog.Clear();catalog.AddRange(updated);FillTabs("BitJita updated");
@@ -396,7 +396,7 @@ internal sealed class MapWindow : Form {
   results.Items.Add(new PlayerChoice("Current player",prefs.PlayerId));
   search.Click+=async (_,_)=>{var q=query.Text.Trim(); if(q.Length<2)return; search.Enabled=false;results.Items.Clear();try {
    if(q.All(char.IsAsciiDigit)){results.Items.Add(new PlayerChoice("Player ID",q));return;}
-   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.1.0");
+   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.0");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://bitjita.com/api/players?q="+Uri.EscapeDataString(q)));
    if(dialog.IsDisposed)return;
    foreach(var player in doc.RootElement.GetProperty("players").EnumerateArray()) if(player.TryGetProperty("entityId",out var id)&&player.TryGetProperty("username",out var name))results.Items.Add(new PlayerChoice(name.ToString(),id.ToString()));
@@ -529,7 +529,8 @@ internal sealed class MapWindow : Form {
        }
        const live=id && engine?.getLayer('live-players')?.store.byId(id);
        const player=live || (id && engine?.getLayer('live-watch-ghosts')?.store.byId(id));
-       const from=player && map.store.worldOf(player);
+       if(!engine?.camera)return;
+       const from=player ? map.store.worldOf(player) : {x:engine.camera.x,y:engine.camera.y};
        // Live subscriptions span all regions. Do not switch back to a stale ghost.
        const detected=playerRegion(player,map.store);
        if(live && detected)seenLive=true;
@@ -546,12 +547,12 @@ internal sealed class MapWindow : Form {
          planKey=state;
          refreshAt=time+500;
        }
-       if(autoCenter && live && Number.isFinite(from?.x) && Number.isFinite(from?.y))
+       if(autoCenter && player && Number.isFinite(from?.x) && Number.isFinite(from?.y))
          follow(engine,from,route?.[0],time);
        if(!route?.length){layer.style.display='none';last='';return;}
        const cam=engine.camera, rect=engine.canvas.getBoundingClientRect();
        const points=[from,...route].map(p=>cam.worldToScreen(p.x,p.y));
-       const key=[...points.flatMap(p=>[p.x,p.y]),rect.left,rect.top,rect.width,rect.height,devicePixelRatio,!!live].join(',');
+       const key=[...points.flatMap(p=>[p.x,p.y]),rect.left,rect.top,rect.width,rect.height,devicePixelRatio,!!live,!!player].join(',');
        if(key===last)return;
        last=key;
        Object.assign(layer.style,{display:'block',left:rect.left+'px',top:rect.top+'px',
@@ -590,10 +591,27 @@ internal sealed class MapWindow : Form {
          stroke();
        }
        ctx.restore();
+       // Keep a high-contrast pointer visible even when nearby nodes overlap.
+       const dest=points[1], origin=points[0];
+       const dx=dest.x-origin.x,dy=dest.y-origin.y;
+       const x=Math.max(18,Math.min(cam.viewportW-18,dest.x));
+       const y=Math.max(18,Math.min(cam.viewportH-18,dest.y));
+       const angle=Math.atan2(dy,dx);
+       ctx.save();
+       ctx.fillStyle='#ffd15b';
+       ctx.beginPath();ctx.arc(origin.x,origin.y,5,0,2*Math.PI);ctx.fill();
+       ctx.strokeStyle='#061423';ctx.lineWidth=2;ctx.stroke();
+       ctx.translate(x,y);
+       ctx.rotate(angle);
+       ctx.fillStyle=color;
+       ctx.beginPath();
+       ctx.moveTo(-11,0);ctx.lineTo(-32,-10);ctx.lineTo(-27,0);ctx.lineTo(-32,10);
+       ctx.closePath();ctx.fill();ctx.stroke();
+       ctx.restore();
        if(!live){
          ctx.font='bold 12px Segoe UI';
          ctx.fillStyle='#071525';ctx.fillRect(8,cam.viewportH-31,146,23);
-         ctx.fillStyle=color;ctx.fillText('Last known position',17,cam.viewportH-15);
+         ctx.fillStyle=color;ctx.fillText(player?'Last known position':'From map center',17,cam.viewportH-15);
        }
      }
      requestAnimationFrame(frame);

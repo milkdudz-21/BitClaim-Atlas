@@ -75,6 +75,16 @@ class OrderTests(unittest.TestCase):
         self.assertEqual([x[2][-1] for x in plan],['Craft','Research'])
 
 class SourceTests(unittest.TestCase):
+    def test_secondary_drop_sources(self):
+        from focus import map_sources
+        for preferred,other in [('Daisy','Lavender Cluster'),('White Lily','Tier 10 Flower'),
+                ('Mature Beech Tree','Basic Tree Treasure Stash'),('Ficus Tree','Pristine Hexite Infused Tree'),
+                ('Wisteria Tree','Tier 10 Tree'),('Fine Quarry Rock','Cracked Fine Quarry Rock'),
+                ('Elenvar Vein','Elenvar Vein Interior')]:
+            sites=[dict(site=other,node=10),dict(site=preferred,node=20)]
+            self.assertEqual(map_sources(sites),sites[::-1])
+            self.assertEqual(map_sources(sites[:1]),sites[:1])
+
     def test_unbaited_ocean_targets(self):
         from focus import OCEAN_TARGETS, map_sources
         self.assertEqual(len(OCEAN_TARGETS),10)

@@ -1,5 +1,12 @@
 # BitClaim Atlas changelog
 
+## 1.2.0
+
+- Added a prominent closest-node arrow and labeled map-center guidance when no player position is available.
+- Added a source selector above the map for items with multiple gathering nodes.
+- Prefer named flowers and standing trees for flowers, resin and bark across tiers 1-10. Prefer ordinary veins and quarry rocks when available.
+- Show the chosen source's skill, tool and drop chance below the task list.
+
 ## 1.1.1
 
 - Ocean fish now open their unbaited schools across all ten tiers, including previously saved recipes. Fishing skill, rod and catch estimates are preserved.

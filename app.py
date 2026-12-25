@@ -252,7 +252,12 @@ class Window(OverlayMode,QMainWindow):
         drawer_layout=QVBoxLayout(self.drawer)
         drawer_layout.setContentsMargins(8,4,8,8)
         self.node_label=label('','accent')
-        row(drawer_layout,self.node_label,None,button('Hide map  ↑',self.hide_map))
+        self.site_picker=QComboBox()
+        self.site_picker.setMinimumContentsLength(14)
+        self.site_picker.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.site_picker.setToolTip('Choose another gathering node for this material')
+        self.site_picker.activated.connect(self.change_site)
+        row(drawer_layout,self.node_label,self.site_picker,None,button('Hide map  ↑',self.hide_map))
         self.map_host=QWidget()
         self.map_host.setAttribute(Qt.WA_NativeWindow)
         self.map_host.setStyleSheet('background:#0b141e')
@@ -484,6 +489,17 @@ class Window(OverlayMode,QMainWindow):
         target=cell.data(Qt.UserRole) if cell else None
         if not target:return
         key,source=target
+        self.site_key=key
+        self.site_picker.clear()
+        for choice in source.get('choices',[source]):
+            self.site_picker.addItem(choice['site'],choice)
+        self.site_picker.setVisible(self.site_picker.count()>1)
+        self.change_site(0)
+
+    def change_site(self,index):
+        key=self.site_key
+        source=self.site_picker.itemData(index)
+        if not source:return
         if source.get('node'):
             self.show_node(source)
             return
@@ -494,8 +510,15 @@ class Window(OverlayMode,QMainWindow):
             if match:
                 file=ROOT/'recipes'/(key.replace('cargo:','cargo-').replace('item:','')+'.json')
                 file.write_text(json.dumps(data))
-            return match
-        self.run(resolve,self.show_node,'Looking up '+source['site']+'…')
+            return match,data['gather']
+        def resolved(result):
+            match,sites=result
+            by_name={s['site']:s for s in sites if s.get('node')}
+            for i in range(self.site_picker.count()):
+                name=self.site_picker.itemText(i)
+                if name in by_name:self.site_picker.setItemData(i,by_name[name])
+            self.show_node(match)
+        self.run(resolve,resolved,'Looking up '+source['site']+'…')
 
     def slide_frame(self,height):
         self.drawer.setFixedHeight(height)
@@ -533,6 +556,7 @@ class Window(OverlayMode,QMainWindow):
     def show_node(self,source):
         if self.compact:self.hint.setText('Pinned  ·  '+self.stamp.text())
         if not source:
+            self.hide_map()
             self.detail.setText('No mapped node for this source. Try Scan ingredients.')
             return
         folder=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent/'dist'
@@ -546,11 +570,15 @@ class Window(OverlayMode,QMainWindow):
             temp=self.target_file.with_suffix('.tmp')
             temp.write_text(json.dumps(payload))
             temp.replace(self.target_file)
-            self.node_label.setText(source['site']+'   ·   R'+str(payload['Region']))
+            multiple=self.site_picker.count()>1
+            self.node_label.setText(('' if multiple else source['site']+'   ·   ')+'R'+str(payload['Region']))
+            self.site_picker.setToolTip(source['site']+' · '+source.get('tool',''))
             if not self.map_open:self.slide_map(True)
             if self.map_process is None or self.map_process.poll() is not None:
                 self.map_process=subprocess.Popen([str(exe),str(os.getpid()),str(int(self.map_host.winId()))])
-            self.detail.setText('Map  •  '+source['site']+'    /    '+self.detail.toolTip())
+            req=', '.join(f'{skill} {level}' for _,level,skill in source.get('req',[]))
+            self.detail.setText('  ·  '.join(filter(None,['Map  •  '+source['site'],req,source.get('tool'),
+                f"{source['chance']:.2%} per effort" if source.get('chance') else 'Yield varies'])))
         except OSError as exc:
             self.detail.setText('Keep AtlasMap.exe beside BitClaimAtlas.exe. '+str(exc))
 
