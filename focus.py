@@ -90,7 +90,33 @@ def school_target(source):
     return dict(source,site=school['name'],node=school['id'],tier=school['tier'])
 
 
+# Bitjita /creatures enemyType IDs are separate from resource IDs.
+WILD_GAME={
+    'sagi bird': [(2,'Sagi Bird')],
+    'nubi goat': [(5,'Nubi Goat')],
+    'cervus': [(7,'Female Cervus'),(8,'Male Cervus'),(42,'Swift Cervus')],
+    'scrofa': [(10,'Female Scrofa'),(11,'Male Scrofa')],
+    'ox': [(13,'Ox')],
+    'yagi goat': [(6,'Yagi')],
+    'jungle terrorbird': [(15,'Jungle Terrorbird')],
+    'elder scrofa': [(12,'Elder Scrofa')],
+    'tundra ox': [(14,'Tundra Ox')],
+    'desert terrorbird': [(16,'Desert Terrorbird')],
+}
+
+
+def wild_sources(sources):
+    for source in sources:
+        name=source['site'].casefold()
+        if name.startswith('snap trapped '):
+            for ident,animal in WILD_GAME.get(name.removeprefix('snap trapped '),[]):
+                yield dict(source,site=animal,node=ident,creature=True,chance=0)
+        else:
+            yield source
+
+
 def map_sources(sources):
+    sources=list(wild_sources(sources))
     sources=[school_target(s) for s in sources]
     # A full surveyor is a collected object. Its guaranteed yield would
     # otherwise outrank the world nodes in both old and new recipe caches.
@@ -274,7 +300,7 @@ def ordered_tasks(data,goals,routes,info,profile):
         elif source:
             action='Gather'
             detail='  ·  '.join(filter(None,[source['site'],source.get('tool'),
-                f"{source['chance']:.2%} per effort" if source.get('chance') else 'Yield varies']))
+                f"{source['chance']:.2%} per effort" if source.get('chance') else ('Wild spawn' if source.get('creature') else 'Yield varies')]))
             others=[x['site'] for x in map_sources(info[k]['gather']) if x['site']!=source['site']]
             if others:detail+=' / Other sources: '+', '.join(others[:6])
             if info[k].get('description'):detail+=' / '+info[k]['description']

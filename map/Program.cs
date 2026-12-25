@@ -142,7 +142,7 @@ internal sealed class MapWindow : Form {
   loadingCatalog=true;
   try{
    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(20)};
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.0");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.1");
    var updated=ParseCatalog(await client.GetStringAsync("https://bitjita.com/api/resources")).UnionBy(catalog,x=>x.Id).ToList();
    if(IsDisposed||Disposing)return;
    catalog.Clear();catalog.AddRange(updated);FillTabs("BitJita updated");
@@ -180,7 +180,8 @@ internal sealed class MapWindow : Form {
  private static readonly int[] Regions={7,8,9,12,13,14,17,18,19};
 
  private string Caption=>$"Atlas · {catalog.FirstOrDefault(x=>x.Id==prefs.ResourceId)?.Name} — Region {prefs.Region}";
- private string RegionUrl => "https://bitjita.com/map"+new Uri(DalenUrl).Fragment.Split("&res=")[0]+"&res="+prefs.ResourceId+"&r="+prefs.Region;
+ private static string Filter(long key)=>key<0?"&mob="+(-key):"&res="+key;
+ private string RegionUrl => "https://bitjita.com/map"+new Uri(DalenUrl).Fragment.Split("&res=")[0]+Filter(prefs.ResourceId)+"&r="+prefs.Region;
  private void UpdateRegion(int region){
    if(!Regions.Contains(region)||region==prefs.Region)return;
    prefs.Region=region;
@@ -192,7 +193,7 @@ internal sealed class MapWindow : Form {
 
  }
 
- private record Target(long Node,string Site,int Tier,int Region,string Player,string Name);
+ private record Target(long Node,bool Creature,string Site,int Tier,int Region,string Player,string Name);
  public MapWindow() {
   var args=Environment.GetCommandLineArgs();
   if(args.Length==3 && long.TryParse(args[2],out var handle) &&
@@ -237,6 +238,8 @@ internal sealed class MapWindow : Form {
      prefs.Region=t.Region;
      prefs.PlayerId=t.Player;
      prefs.PlayerName=t.Name;
+     // Negative internal keys keep creatures distinct from resources with the same ID.
+     if(t.Creature)t=t with { Node=-t.Node };
      prefs.ResourceId=t.Node;
      UpdatePlayerLabel();
      if(!catalog.Any(r=>r.Id==t.Node)){
@@ -383,7 +386,7 @@ internal sealed class MapWindow : Form {
   var fragment=map.Source?.Fragment ?? "";
   if(!System.Text.RegularExpressions.Regex.IsMatch(fragment,@"^#[-\d.]+/[-\d.]+/[-\d.]+")) fragment=new Uri(DalenUrl).Fragment;
   fragment=System.Text.RegularExpressions.Regex.Replace(fragment,@"&(res|r|pid|live|t|follow|mob|sel|hm)=[^&]*", "");
-  map.CoreWebView2.Navigate(WithPlayer("https://bitjita.com/map"+(map.Source?.Query??"")+fragment+"&res="+id+"&r="+prefs.Region));
+  map.CoreWebView2.Navigate(WithPlayer("https://bitjita.com/map"+(map.Source?.Query??"")+fragment+Filter(id)+"&r="+prefs.Region));
  }
  private async Task ChoosePlayer() {
   using var dialog=new Form {Text="Choose your character",Size=new(400,320),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false};
@@ -396,7 +399,7 @@ internal sealed class MapWindow : Form {
   results.Items.Add(new PlayerChoice("Current player",prefs.PlayerId));
   search.Click+=async (_,_)=>{var q=query.Text.Trim(); if(q.Length<2)return; search.Enabled=false;results.Items.Clear();try {
    if(q.All(char.IsAsciiDigit)){results.Items.Add(new PlayerChoice("Player ID",q));return;}
-   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.0");
+   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.2.1");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://bitjita.com/api/players?q="+Uri.EscapeDataString(q)));
    if(dialog.IsDisposed)return;
    foreach(var player in doc.RootElement.GetProperty("players").EnumerateArray()) if(player.TryGetProperty("entityId",out var id)&&player.TryGetProperty("username",out var name))results.Items.Add(new PlayerChoice(name.ToString(),id.ToString()));
@@ -476,10 +479,10 @@ internal sealed class MapWindow : Form {
 
    // Keep the five closest distinct locations. Fix stop one and compare
    // all remaining orders (at most 24) for the shortest open route.
-   function plan(map,from,res) {
+   function plan(map,from,res,mob) {
      const stops=[];
      for(const nodes of map.extraByType.values()) for(const node of nodes){
-       if(node.cat!=='res-node'||String(node.kind)!==res||
+       if(node.cat!==(mob?'mob-spawn':'res-node')||String(node.kind)!==res||
           (node.region!=null && Number(node.region)!==region)) continue;
        const p=map.store.worldOf(node);
        const d=(p.x-from.x)**2+(p.y-from.y)**2;
@@ -519,7 +522,7 @@ internal sealed class MapWindow : Form {
        next=time+40;
        const engine=map.engine;
        const params=new URLSearchParams(location.hash.slice(1));
-       const id=params.get('pid')?.split(',')[0], res=params.get('res')?.split(',')[0];
+       const id=params.get('pid')?.split(',')[0], mob=params.get('mob')?.split(',')[0], res=mob || params.get('res')?.split(',')[0];
        if(id && engine){
          for(const [name,category] of [['live-players','player:'+id],['live-watch-ghosts','watch-last:'+id]]){
            const layer=engine.getLayer(name);
@@ -541,9 +544,9 @@ internal sealed class MapWindow : Form {
          if(location.hash!==next)location.hash=next;
          window.chrome?.webview?.postMessage({trackedPlayer:id,trackedRegion:region});
        }
-       const state=[id,res,region,from?.x,from?.y,map.extraRev].join(',');
+       const state=[id,mob,res,region,from?.x,from?.y,map.extraRev].join(',');
        if(state!==planKey || time>=refreshAt){
-         route=from && res ? plan(map,from,res) : [];
+         route=from && res ? plan(map,from,res,mob) : [];
          planKey=state;
          refreshAt=time+500;
        }

@@ -75,6 +75,18 @@ class OrderTests(unittest.TestCase):
         self.assertEqual([x[2][-1] for x in plan],['Craft','Research'])
 
 class SourceTests(unittest.TestCase):
+    def test_hunting_maps_only_wild_creatures(self):
+        from focus import map_sources
+        cases={'Sagi Bird':[2],'Nubi Goat':[5],'Cervus':[7,8,42],'Scrofa':[10,11],
+               'Ox':[13],'Yagi Goat':[6],'Jungle Terrorbird':[15],'Elder Scrofa':[12],
+               'Tundra Ox':[14],'Desert Terrorbird':[16]}
+        for animal,ids in cases.items():
+            for old in [{},{'node':1683689794}]:
+                sites=map_sources([dict(old,site='Snap Trapped '+animal)])
+                self.assertEqual([s['node'] for s in sites],ids)
+                self.assertTrue(all(s['creature'] and 'Trapped' not in s['site'] for s in sites))
+        self.assertEqual(map_sources([dict(site='Snap Trapped Unknown')]),[])
+
     def test_secondary_drop_sources(self):
         from focus import map_sources
         for preferred,other in [('Daisy','Lavender Cluster'),('White Lily','Tier 10 Flower'),

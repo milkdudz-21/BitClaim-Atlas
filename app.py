@@ -562,7 +562,7 @@ class Window(OverlayMode,QMainWindow):
         folder=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent/'dist'
         exe=folder/'AtlasMap.exe'
         player={} if self.demo else self.profile or {}
-        payload=dict(Node=int(source['node']),Site=source['site'],Tier=int(source.get('tier') or 0),
+        payload=dict(Node=int(source['node']),Creature=bool(source.get('creature')),Site=source['site'],Tier=int(source.get('tier') or 0),
                      Region=int(self.raw[0]['regionId']),Player=str(player.get('pid','')),
                      Name=player.get('name',''),Revision=time.time_ns())
         try:
@@ -578,7 +578,7 @@ class Window(OverlayMode,QMainWindow):
                 self.map_process=subprocess.Popen([str(exe),str(os.getpid()),str(int(self.map_host.winId()))])
             req=', '.join(f'{skill} {level}' for _,level,skill in source.get('req',[]))
             self.detail.setText('  ·  '.join(filter(None,['Map  •  '+source['site'],req,source.get('tool'),
-                f"{source['chance']:.2%} per effort" if source.get('chance') else 'Yield varies'])))
+                f"{source['chance']:.2%} per effort" if source.get('chance') else ('Wild spawn' if source.get('creature') else 'Yield varies')])))
         except OSError as exc:
             self.detail.setText('Keep AtlasMap.exe beside BitClaimAtlas.exe. '+str(exc))
 

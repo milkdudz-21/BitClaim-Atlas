@@ -41,6 +41,27 @@ These defaults were checked against Bitjita's item sources and resource IDs. The
 | 9 | Citriformis | Mature Sapwood Tree |
 | 10 | White Lily | Wisteria Tree |
 
+### Hunting
+
+Select **Hunting** in Gather and click a task. Atlas uses wild creature IDs from [Bitjita’s creature catalog](https://bitjita.com/api/creatures). The pointer leads to a known spawn location. An animal may have moved or already been hunted. Traps and distracted creatures are excluded. Existing recipes work without rescanning.
+
+| Tier | Wild targets |
+| --- | --- |
+| 1 | Sagi Bird |
+| 2 | Nubi Goat |
+| 3 | Female Cervus, Male Cervus, Swift Cervus |
+| 4 | Female Scrofa, Male Scrofa |
+| 5 | Ox for Plains Ox |
+| 6 | Yagi |
+| 7 | Jungle Terrorbird |
+| 8 | Elder Scrofa |
+| 9 | Tundra Ox |
+| 10 | Desert Terrorbird |
+
+| Choose Female or Male Scrofa above the map | Nubi Goat spawn guidance in compact mode |
+| --- | --- |
+| ![Scrofa hunting](screenshots/hunt.png) | ![Nubi Goat](screenshots/goat.png) |
+
 ### Other map targets
 
 For ocean fish, the map targets the **unbaited school** before chumming. All ten tiers use the fishing catalog, including School Of Mysterious Murky Oxy for tier 8. Previously saved recipes work without rescanning.

@@ -1,5 +1,10 @@
 # BitClaim Atlas changelog
 
+## 1.2.1
+
+- Use wild creature spawn IDs for hunting across ten tiers and point to the closest known spawn.
+- Switch between wild Scrofa and Cervus variants with the source selector. Exclude trapped and distracted variants.
+
 ## 1.2.0
 
 - Added a prominent closest-node arrow and labeled map-center guidance when no player position is available.
