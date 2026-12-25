@@ -75,6 +75,21 @@ class OrderTests(unittest.TestCase):
         self.assertEqual([x[2][-1] for x in plan],['Craft','Research'])
 
 class SourceTests(unittest.TestCase):
+    def test_unbaited_ocean_targets(self):
+        from focus import OCEAN_TARGETS, map_sources
+        self.assertEqual(len(OCEAN_TARGETS),10)
+        self.assertEqual({r['tier'] for r in OCEAN_TARGETS.values()},set(range(1,11)))
+        for name in OCEAN_TARGETS:
+            old=dict(site=name,tool='Rod',chance=.02)
+            mapped=map_sources([old])[0]
+            self.assertTrue(mapped['site'].startswith('School Of '))
+            self.assertEqual(mapped['chance'],old['chance'])
+            self.assertNotIn('node',old)
+        for name,node,target in [('Azure Centro',4110003,4110002),('Murky Oxy',509854054,2390533)]:
+            mapped=map_sources([dict(site='Frenzied School Of '+name,node=node)])[0]
+            self.assertEqual(mapped['node'],target)
+            self.assertEqual(map_sources([mapped]),[mapped])
+
     def test_stone_carving_sites(self):
         from focus import map_sources
         for name, node in [('Rough',140),('Simple',141)]:

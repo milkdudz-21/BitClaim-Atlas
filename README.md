@@ -16,7 +16,13 @@ Download [BitClaimAtlas.zip](https://github.com/milkdudz-21/BitClaim-Atlas/relea
 
 ## Click a gathering task to find nodes
 
-Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to slide a map of its source into the top of the planner. For example, Greenhorn Gorbu opens the Frenzied School of Greenhorn Gorbu. Click another row to update the attached map. Select **Hide map** to restore the full planner controls. The panel expands upward where screen space permits. In compact mode it stays on top with the planner.
+Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to slide a map of its source into the top of the planner. For example, Greenhorn Gorbu opens the School of Greenhorn Gorbu. Click another row to update the attached map. Select **Hide map** to restore the full planner controls. The panel expands upward where screen space permits. In compact mode it stays on top with the planner.
+
+For ocean fish, the map targets the **unbaited school** before chumming. All ten tiers use the fishing catalog, including School Of Mysterious Murky Oxy for tier 8. Previously saved recipes work without rescanning.
+
+| Azure Centro in the planner | Azure Centro in compact mode |
+| --- | --- |
+| ![Unbaited School Of Azure Centro](screenshots/ocean.png) | ![Compact ocean map](screenshots/ocean-compact.png) |
 
 For Stone Carvings, Atlas prefers the corresponding Hieroglyphs over the guaranteed yield of a full surveyor. Beginner’s Stone Carvings open Rough Hieroglyphs. Novice Stone Carvings open Simple Hieroglyphs. The selected site appears above the map. This also works for mapped sources in other professions and gathering rows in **My tasks**, including the compact planner. Craft and research rows keep their normal details.
 

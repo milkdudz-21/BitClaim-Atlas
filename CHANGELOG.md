@@ -1,5 +1,9 @@
 # BitClaim Atlas changelog
 
+## 1.1.1
+
+- Ocean fish now open their unbaited schools across all ten tiers, including previously saved recipes. Fishing skill, rod and catch estimates are preserved.
+
 ## 1.1.0
 
 - Stone Carvings now prefer the matching Hieroglyphs node in current and previously cached recipes.

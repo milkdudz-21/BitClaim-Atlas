@@ -71,7 +71,27 @@ def describe(k):
                 version=3,tier=entry.get('tier'),name=entry.get('name'),description=description,vendor=vendor)
 
 
+def ocean_targets():
+    # Pair the two states by tier. T8 changes the species label after chumming.
+    catalog=Path(__file__).parent/'map'/'Fallback.json'
+    ocean=[r for r in json.loads(catalog.read_text(encoding='utf8'))['resources']
+           if 'ocean fish' in r['tag'].casefold()]
+    normal={r['tier']:r for r in ocean if r['name'].casefold().startswith('school of ')}
+    return {r['name'].casefold():normal[r['tier']] for r in ocean
+            if r['name'].casefold().startswith('frenzied school of ') and r['tier'] in normal}
+
+
+OCEAN_TARGETS=ocean_targets()
+
+
+def school_target(source):
+    school=OCEAN_TARGETS.get(source['site'].strip().casefold())
+    if not school:return source
+    return dict(source,site=school['name'],node=school['id'],tier=school['tier'])
+
+
 def map_sources(sources):
+    sources=[school_target(s) for s in sources]
     # A full surveyor is a collected object. Its guaranteed yield would
     # otherwise outrank the world nodes in both old and new recipe caches.
     glyphs=[s for s in sources if s['site'].casefold().endswith('hieroglyphs')]
