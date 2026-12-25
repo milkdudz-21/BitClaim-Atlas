@@ -19,6 +19,26 @@ internal sealed class Preferences {
  public double Opacity {get;set;} = 1;
 }
 internal sealed class MapWindow : Form {
+ private readonly IntPtr host;
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ private static extern IntPtr SetParent(IntPtr child,IntPtr parent);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ private static extern IntPtr GetParent(IntPtr child);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ private static extern bool GetClientRect(IntPtr hwnd, out Rectangle bounds);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+ protected override CreateParams CreateParams {
+  get {
+   var cp=base.CreateParams;
+   if(host!=IntPtr.Zero){
+    cp.Parent=host;
+    cp.Style=(cp.Style & ~unchecked((int)0x80000000)) | 0x40000000;
+    cp.X=cp.Y=0;
+   }
+   return cp;
+  }
+ }
  private readonly WebView2 map = new() { Dock = DockStyle.Fill };
  private readonly ContextMenuStrip menu = new();
  private readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BitClaimAtlasMap");
@@ -122,7 +142,7 @@ internal sealed class MapWindow : Form {
   loadingCatalog=true;
   try{
    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(20)};
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.0.0");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.1.0");
    var updated=ParseCatalog(await client.GetStringAsync("https://bitjita.com/api/resources")).UnionBy(catalog,x=>x.Id).ToList();
    if(IsDisposed||Disposing)return;
    catalog.Clear();catalog.AddRange(updated);FillTabs("BitJita updated");
@@ -174,15 +194,37 @@ internal sealed class MapWindow : Form {
 
  private record Target(long Node,string Site,int Tier,int Region,string Player,string Name);
  public MapWindow() {
+  var args=Environment.GetCommandLineArgs();
+  if(args.Length==3 && long.TryParse(args[2],out var handle) &&
+     GetWindowThreadProcessId((IntPtr)handle,out var owner)!=0 && owner.ToString()==args[1])
+   host=(IntPtr)handle;
    Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   prefs = LoadPreferences(); if(!Regions.Contains(prefs.Region))prefs.Region=12;  trimHeader = true; prefs.TrimHeader = true; Text = Caption; MinimumSize = new(340,320);
   StartPosition = FormStartPosition.CenterScreen; Size = new(Math.Clamp(prefs.Width,340,3000),Math.Clamp(prefs.Height,320,2200));
   var saved = new Rectangle(prefs.X,prefs.Y,Width,Height);
   if (Screen.AllScreens.Any(s => Rectangle.Intersect(s.WorkingArea,saved).Width >= 100 && Rectangle.Intersect(s.WorkingArea,saved).Height >= 60)) { StartPosition = FormStartPosition.Manual; Location = saved.Location; }
-  TopMost = prefs.Pinned; Opacity = Math.Clamp(prefs.Opacity,.5,1);
+  TopMost = host==IntPtr.Zero && prefs.Pinned; Opacity = host==IntPtr.Zero?Math.Clamp(prefs.Opacity,.5,1):1;
   Theme.Window(this);menu.Renderer=new DarkMenu();menu.BackColor=Theme.Field;menu.ForeColor=Theme.Ink;Controls.Add(map); SetupTabs(); SelectHit(prefs.ResourceId);
-  var args=Environment.GetCommandLineArgs();
-  if(args.Length==2 && int.TryParse(args[1],out int parent)){
+  if(host!=IntPtr.Zero){
+   FormBorderStyle=FormBorderStyle.None;
+   StartPosition=FormStartPosition.Manual;
+   MinimumSize=Size.Empty;
+   prefs.MinimalHud=true;
+   var fit=new System.Windows.Forms.Timer{Interval=60};
+   void FitHost(){
+    if(!GetClientRect(host,out var bounds)){Close();return;}
+    if(IsHandleCreated && GetParent(Handle)!=host)SetParent(Handle,host);
+    // The compact map reserves a footer even when its navigation is hidden.
+    int height=bounds.Height+(prefs.MinimalHud ? LogicalToDeviceUnits(89) : 0);
+    if(IsHandleCreated && (Width!=bounds.Width || Height!=height || Left!=0 || Top!=0))
+     SetWindowPos(Handle,IntPtr.Zero,0,0,bounds.Width,height,0x0014);
+   }
+   FitHost();
+   fit.Tick+=(_,_)=>FitHost();
+   fit.Start();
+   FormClosed+=(_,_)=>fit.Dispose();
+  }
+  if(args.Length>=2 && int.TryParse(args[1],out int parent)){
    var targetPath=Path.Combine(folder,"target-"+parent+".json");
    var watch=new System.Windows.Forms.Timer{Interval=200};
    string last="";
@@ -203,9 +245,9 @@ internal sealed class MapWindow : Form {
      }
      SelectHit(t.Node);
      Text=Caption;
-     TopMost=true;
+     if(host==IntPtr.Zero)TopMost=true;
      if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
-     if(Visible)Activate();
+     if(Visible && host==IntPtr.Zero)Activate();
      last=raw;
     }catch(IOException){}catch(JsonException){}
    }
@@ -231,7 +273,7 @@ internal sealed class MapWindow : Form {
     var outer=Bounds;
     SuspendLayout();
     tabs.Visible=tools.Visible=!enabled;
-    FormBorderStyle=enabled?FormBorderStyle.None:FormBorderStyle.Sizable;
+    FormBorderStyle=enabled || host!=IntPtr.Zero?FormBorderStyle.None:FormBorderStyle.Sizable;
     if(WindowState==FormWindowState.Normal)Bounds=outer;
     ResumeLayout(true);
     if(ready){map.Focus();ApplyCenter();SavePreferences();}
@@ -270,7 +312,8 @@ internal sealed class MapWindow : Form {
     else {SavePreferences();ApplyCenter();}
   });
   zoom.Checked=prefs.SmartZoom;
-  Add("Fade", () => Opacity = Math.Max(.5,Opacity-.1)); Add("Solid", () => Opacity = 1);
+  if(host!=IntPtr.Zero)mode.Visible=pin.Visible=false;
+  else { Add("Fade", () => Opacity = Math.Max(.5,Opacity-.1)); Add("Solid", () => Opacity = 1); }
   Add("Find resource",FindResource);
   Add("Map search", async () => { if (!ready) return; try { await map.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('input,button,[role=button]')].find(e=>[e.placeholder,e.getAttribute('aria-label'),e.textContent].some(t=>t&&t.trim().toLowerCase().startsWith('search the map')));if(e){e.click();e.focus();}})()"); map.Focus(); } catch { } });
   Add("Center on tracked player", () => SetCenter(true));
@@ -353,7 +396,7 @@ internal sealed class MapWindow : Form {
   results.Items.Add(new PlayerChoice("Current player",prefs.PlayerId));
   search.Click+=async (_,_)=>{var q=query.Text.Trim(); if(q.Length<2)return; search.Enabled=false;results.Items.Clear();try {
    if(q.All(char.IsAsciiDigit)){results.Items.Add(new PlayerChoice("Player ID",q));return;}
-   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.0.0");
+   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitClaimAtlasMap/1.1.0");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://bitjita.com/api/players?q="+Uri.EscapeDataString(q)));
    if(dialog.IsDisposed)return;
    foreach(var player in doc.RootElement.GetProperty("players").EnumerateArray()) if(player.TryGetProperty("entityId",out var id)&&player.TryGetProperty("username",out var name))results.Items.Add(new PlayerChoice(name.ToString(),id.ToString()));
@@ -608,7 +651,7 @@ internal sealed class MapWindow : Form {
   var area=Screen.FromControl(this).WorkingArea; Size=new(Math.Min(Width,area.Width),Math.Min(Height,area.Height)); Location=new(Math.Clamp(Left,area.Left,Math.Max(area.Left,area.Right-Width)),Math.Clamp(Top,area.Top,Math.Max(area.Top,area.Bottom-Height)));
  }
  private Preferences LoadPreferences() { try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Path.Combine(folder,"settings.json"))) ?? new(); } catch { return new(); } }
- private void SavePreferences() { try { var r=WindowState==FormWindowState.Normal?Bounds:RestoreBounds; prefs.X=r.X; prefs.Y=r.Y; prefs.Width=r.Width; prefs.Height=r.Height; prefs.Pinned=TopMost; prefs.Opacity=Opacity; Directory.CreateDirectory(folder); File.WriteAllText(Path.Combine(folder,"settings.json"),JsonSerializer.Serialize(prefs)); } catch { } }
+ private void SavePreferences() { if(host!=IntPtr.Zero)return; try { var r=WindowState==FormWindowState.Normal?Bounds:RestoreBounds; prefs.X=r.X; prefs.Y=r.Y; prefs.Width=r.Width; prefs.Height=r.Height; prefs.Pinned=TopMost; prefs.Opacity=Opacity; Directory.CreateDirectory(folder); File.WriteAllText(Path.Combine(folder,"settings.json"),JsonSerializer.Serialize(prefs)); } catch { } }
 }
 
 

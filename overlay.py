@@ -117,6 +117,11 @@ class OverlayMode:
         if not self.compact and not self.data:
             self.status.setText('Select a claim first, then press F8 for the overlay.')
             return
+        if self.drawer.isVisible():
+            self.slide.stop()
+            self.map_open=False
+            self.slide_frame(0)
+            self.slide_done()
         if self.isMaximized():self.showNormal()
         self.positions[self.compact]=self.geometry()
         self.compact=not self.compact

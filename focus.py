@@ -71,6 +71,14 @@ def describe(k):
                 version=3,tier=entry.get('tier'),name=entry.get('name'),description=description,vendor=vendor)
 
 
+def map_sources(sources):
+    # A full surveyor is a collected object. Its guaranteed yield would
+    # otherwise outrank the world nodes in both old and new recipe caches.
+    glyphs=[s for s in sources if s['site'].casefold().endswith('hieroglyphs')]
+    if not glyphs:return sources
+    return glyphs+[s for s in sources if s not in glyphs and not s['site'].endswith('Surveyor')]
+
+
 def eligible(req,profile):
     return bool(req) and all(int(profile['levels'].get(i,-1))>=level for i,level,_ in req)
 
@@ -152,7 +160,7 @@ def ordered_tasks(data,goals,routes,info,profile):
         if k in jobs:
             r=routes[k]
             return r.get('req') or (d.get('craft') or {}).get('req',[]),None
-        sources=d.get('gather',[])
+        sources=map_sources(d.get('gather',[]))
         if sources:
             source=next((x for x in sources if eligible(x['req'],profile)),sources[0])
             return source['req'],source
@@ -231,7 +239,7 @@ def ordered_tasks(data,goals,routes,info,profile):
             action='Gather'
             detail='  ·  '.join(filter(None,[source['site'],source.get('tool'),
                 f"{source['chance']:.2%} per effort" if source.get('chance') else 'Yield varies']))
-            others=[x['site'] for x in info[k]['gather'] if x['site']!=source['site']]
+            others=[x['site'] for x in map_sources(info[k]['gather']) if x['site']!=source['site']]
             if others:detail+=' / Other sources: '+', '.join(others[:6])
             if info[k].get('description'):detail+=' / '+info[k]['description']
         elif info.get(k,{}).get('vendor'):

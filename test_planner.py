@@ -75,6 +75,18 @@ class OrderTests(unittest.TestCase):
         self.assertEqual([x[2][-1] for x in plan],['Craft','Research'])
 
 class SourceTests(unittest.TestCase):
+    def test_stone_carving_sites(self):
+        from focus import map_sources
+        for name, node in [('Rough',140),('Simple',141)]:
+            sites=[dict(site='Full Basic Surveyor'),dict(site=name+' Ancient Artifacts'),
+                   dict(site=name+' Hieroglyphs',node=node)]
+            self.assertEqual(map_sources(sites),[sites[2],sites[1]])
+            del sites[2]['node']
+            self.assertEqual(map_sources(sites)[0]['site'],name+' Hieroglyphs')
+        fish=[dict(site='School of fish')]
+        self.assertEqual(map_sources(fish),fish)
+
+
     def test_cargo_labels(self):
         from planner import label_for
         for raw,name in [(1632765422,'Exquisite Plant Roots'),(3003,'Elenvar Ore Chunk')]:

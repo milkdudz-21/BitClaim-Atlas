@@ -16,13 +16,15 @@ Download [BitClaimAtlas.zip](https://github.com/milkdudz-21/BitClaim-Atlas/relea
 
 ## Click a gathering task to find nodes
 
-Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to open an always-on-top map of its selected source. For example, Greenhorn Gorbu opens the Frenzied School of Greenhorn Gorbu. Another click changes the same window. This also works for mapped sources in other professions and gathering rows in **My tasks**, including the compact planner. Craft and research rows keep their normal details.
+Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to slide a map of its source into the top of the planner. For example, Greenhorn Gorbu opens the Frenzied School of Greenhorn Gorbu. Click another row to update the attached map. Select **Hide map** to restore the full planner controls. The panel expands upward where screen space permits. In compact mode it stays on top with the planner.
 
-| Selected resource and known nodes | Minimal map with controls hidden |
+For Stone Carvings, Atlas prefers the corresponding Hieroglyphs over the guaranteed yield of a full surveyor. Beginner’s Stone Carvings open Rough Hieroglyphs. Novice Stone Carvings open Simple Hieroglyphs. The selected site appears above the map. This also works for mapped sources in other professions and gathering rows in **My tasks**, including the compact planner. Craft and research rows keep their normal details.
+
+| Full planner with Rough Hieroglyphs | Compact planner with the same attached map |
 | --- | --- |
-| ![Guppi map](screenshots/map.png) | ![Minimal map](screenshots/hud.png) |
+| ![Stone Carvings map](screenshots/map.png) | ![Minimal map](screenshots/hud.png) |
 
-With the map focused, **F8** switches the minimal HUD, **Ctrl+F** searches resources, **F10** or right-click opens settings and the wheel zooms. The map starts with the claim region and passes your focused character ID to Bitjita for tracking. When player coordinates and nearby nodes are available, the cyan guide points toward the closest known node. Public locations can lag and do not guarantee a live spawn. Without tracking, pan and zoom manually. Close the map independently when finished.
+With the map focused, **F8** switches the minimal HUD, **Ctrl+F** searches resources, **F10** or right-click opens settings and the wheel zooms. The map starts with the claim region and passes your focused character ID to Bitjita for tracking. When player coordinates and nearby nodes are available, the cyan guide points toward the closest known node. Public locations can lag and do not guarantee a live spawn. Without tracking, pan and zoom manually. AtlasMap.exe renders the panel in the background. Start only BitClaimAtlas.exe.
 
 On first launch Atlas copies an existing local BitClaim Sync plan and recipe cache if available. Future edits are independent. Older recipes may need one online lookup on first click. Map settings and local requests are stored under %LOCALAPPDATA%/BitClaimAtlasMap. No game controls are automated.
 

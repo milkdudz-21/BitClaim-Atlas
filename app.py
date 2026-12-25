@@ -9,7 +9,7 @@ from datetime import datetime
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
     QLabel,QPushButton,QLineEdit,QComboBox,QListWidget,QTableWidget,QTableWidgetItem,
     QHeaderView,QSpinBox,QCheckBox,QProgressBar,QAbstractItemView,QFrame)
-from PySide6.QtCore import Qt,QTimer
+from PySide6.QtCore import Qt,QTimer,QVariantAnimation,QEasingCurve
 from PySide6.QtGui import QColor,QIcon
 
 ROOT=Path(os.getenv('LOCALAPPDATA',Path.home()))/'BitClaimAtlas'
@@ -246,6 +246,26 @@ class Window(OverlayMode,QMainWindow):
         self.status.setWordWrap(True)
         v.addWidget(self.status)
         self.setup_overlay(v,l.parentWidget(),r,header,footer)
+        self.planner_header=header
+        self.drawer=QFrame()
+        self.drawer.setObjectName('card')
+        drawer_layout=QVBoxLayout(self.drawer)
+        drawer_layout.setContentsMargins(8,4,8,8)
+        self.node_label=label('','accent')
+        row(drawer_layout,self.node_label,None,button('Hide map  ↑',self.hide_map))
+        self.map_host=QWidget()
+        self.map_host.setAttribute(Qt.WA_NativeWindow)
+        self.map_host.setStyleSheet('background:#0b141e')
+        drawer_layout.addWidget(self.map_host,1)
+        self.drawer.hide()
+        self.drawer.setFixedHeight(0)
+        v.insertWidget(0,self.drawer)
+        self.slide=QVariantAnimation(self)
+        self.slide.setDuration(260)
+        self.slide.setEasingCurve(QEasingCurve.OutCubic)
+        self.slide.valueChanged.connect(self.slide_frame)
+        self.slide.finished.connect(self.slide_done)
+        self.map_open=False
         self.start_compact='--overlay' in sys.argv and not demo
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.poll)
@@ -477,7 +497,41 @@ class Window(OverlayMode,QMainWindow):
             return match
         self.run(resolve,self.show_node,'Looking up '+source['site']+'…')
 
+    def slide_frame(self,height):
+        self.drawer.setFixedHeight(height)
+        if self.lift and not self.isMaximized():
+            offset=round(self.lift*height/self.open_height)
+            self.setGeometry(self.geometry().x(),self.origin_y-offset,self.width(),self.origin_h+offset)
+
+    def slide_done(self):
+        if not self.map_open:
+            self.drawer.hide()
+            self.planner_header.setVisible(not self.compact)
+
+    def slide_map(self,opening):
+        self.slide.stop()
+        if opening and self.drawer.isHidden():
+            self.origin_y,self.origin_h=self.geometry().y(),self.height()
+            area=self.screen().availableGeometry()
+            self.lift=0 if self.isMaximized() else min(265,max(0,self.frameGeometry().top()-area.top()-4))
+            self.open_height=min(400,max(190,self.height()+self.lift-(355 if self.compact else 475)))
+            self.planner_header.hide()
+            self.drawer.show()
+        elif not opening:
+            self.lift=round(self.lift*self.drawer.height()/self.open_height)
+            self.open_height=max(1,self.drawer.height())
+            self.origin_y=self.geometry().y()+self.lift
+            self.origin_h=self.height()-self.lift
+        self.map_open=opening
+        self.slide.setStartValue(self.drawer.height())
+        self.slide.setEndValue(self.open_height if opening else 0)
+        self.slide.start()
+
+    def hide_map(self):
+        if self.map_open:self.slide_map(False)
+
     def show_node(self,source):
+        if self.compact:self.hint.setText('Pinned  ·  '+self.stamp.text())
         if not source:
             self.detail.setText('No mapped node for this source. Try Scan ingredients.')
             return
@@ -492,13 +546,16 @@ class Window(OverlayMode,QMainWindow):
             temp=self.target_file.with_suffix('.tmp')
             temp.write_text(json.dumps(payload))
             temp.replace(self.target_file)
+            self.node_label.setText(source['site']+'   ·   R'+str(payload['Region']))
+            if not self.map_open:self.slide_map(True)
             if self.map_process is None or self.map_process.poll() is not None:
-                self.map_process=subprocess.Popen([str(exe),str(os.getpid())])
+                self.map_process=subprocess.Popen([str(exe),str(os.getpid()),str(int(self.map_host.winId()))])
             self.detail.setText('Map  •  '+source['site']+'    /    '+self.detail.toolTip())
         except OSError as exc:
             self.detail.setText('Keep AtlasMap.exe beside BitClaimAtlas.exe. '+str(exc))
 
     def closeEvent(self,event):
+        if self.map_process and self.map_process.poll() is None:self.map_process.terminate()
         self.target_file.unlink(missing_ok=True)
         super().closeEvent(event)
 
