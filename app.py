@@ -4,7 +4,8 @@ from focus import yield_route, lookup, explore, tasks, describe as item_details
 from planner import linked_plan,link_goals,calculate,building,api,sync
 import sys,json,os,subprocess,time,shutil
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, Future
+from threading import Thread
 from datetime import datetime
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
     QLabel,QPushButton,QLineEdit,QComboBox,QListWidget,QTableWidget,QTableWidgetItem,
@@ -63,6 +64,21 @@ def card(layout,stretch):
     box.setContentsMargins(18,18,18,18)
     box.setSpacing(8)
     return box
+
+
+def stock_snapshot(cid,pid):
+    claim=api('claims/'+cid+'/inventories')
+    if not isinstance(claim.get('buildings'),list):
+        raise ValueError('Incomplete claim snapshot')
+    sources,failed=personal_stock(pid) if pid else ({},[])
+    if failed:
+        raise ValueError('Unavailable: '+', '.join(failed))
+    return claim,sources
+
+
+def fetch_stock(future,cid,pid):
+    try:future.set_result(stock_snapshot(cid,pid))
+    except Exception as exc:future.set_exception(exc)
 
 
 class Window(OverlayMode,QMainWindow):
@@ -277,6 +293,14 @@ class Window(OverlayMode,QMainWindow):
         self.start_compact='--overlay' in sys.argv and not demo
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.poll)
+        self.stock_job=None
+        self.stock_epoch=0
+        self.auto_timer=QTimer(self)
+        self.auto_timer.setInterval(30000)
+        self.auto_timer.timeout.connect(self.auto_stock)
+        self.stock_poll=QTimer(self)
+        self.stock_poll.timeout.connect(self.finish_stock)
+        if not demo:self.auto_timer.start()
         if self.profile:
             self.player.setText(self.profile['name'])
             self.badge.setText(self.profile['name']+'  ·  Saved skills')
@@ -284,8 +308,67 @@ class Window(OverlayMode,QMainWindow):
         if self.state.get('last'):
             self.run(lambda:self.refresh_data(self.state['last']),self.refreshed,'Refreshing saved claim…')
 
+    def auto_stock(self):
+        if not self.raw or self.timer.isActive() or self.stock_job is not None:return
+        self.stock_epoch_at_start=self.stock_epoch
+        self.stock_job=Future()
+        pid=(self.profile or {}).get('pid','')
+        Thread(target=fetch_stock,args=(self.stock_job,self.cid,pid),daemon=True).start()
+        self.stock_poll.start(150)
+
+    def stock_status(self,text,tip):
+        self.stamp.setText(text)
+        self.stamp.setToolTip(tip)
+        self.hint.setToolTip(tip)
+        if self.compact:self.hint.setText('Pinned  ·  '+text)
+
+    def row_identity(self,i):
+        cell=self.table.item(i,0) if i>=0 else None
+        if not cell:return None
+        target=cell.data(Qt.UserRole)
+        return target[0] if target else cell.text().split('  ',1)[-1]
+
+    def finish_stock(self):
+        if not self.stock_job.done():return
+        if QApplication.activePopupWidget() or QApplication.mouseButtons()!=Qt.NoButton:return
+        job,self.stock_job=self.stock_job,None
+        self.stock_poll.stop()
+        if self.stock_epoch_at_start!=self.stock_epoch or self.timer.isActive():return
+        old=self.raw,self.sources,self.failed
+        try:
+            inv,sources=job.result()
+            if not inv['buildings'] and self.raw[2].get('buildings'):
+                raise ValueError('Empty claim response')
+            if inv!=self.raw[2] or sources!=self.sources or self.failed:
+                selected=self.row_identity(self.table.currentRow())
+                scroll=self.table.verticalScrollBar().value()
+                current=self.table.currentItem()
+                visible=current and self.table.viewport().rect().contains(self.table.visualItemRect(current).center())
+                goal=self.list.currentRow()
+                detail=self.detail.text()
+                self.raw=(self.raw[0],self.raw[1],inv)
+                self.sources,self.failed=sources,[]
+                self.recount()
+                if goal>=0:self.list.setCurrentRow(goal)
+                if selected:
+                    for i in range(self.table.rowCount()):
+                        if self.row_identity(i)==selected:
+                            self.table.setCurrentCell(i,0)
+                            break
+                self.table.verticalScrollBar().setValue(scroll)
+                if visible and self.table.currentItem():self.table.scrollToItem(self.table.currentItem())
+                if self.map_open:self.detail.setText(detail)
+            self.stock_status(datetime.now().strftime('Auto 30s · %H:%M:%S'),
+                              'Stock checked every 30 seconds. F5 also refreshes skills and research.')
+        except Exception as exc:
+            changed=self.raw is not old[0]
+            self.raw,self.sources,self.failed=old
+            if changed:self.recount()
+            self.stock_status('Stock stale · retrying','Keeping previous counts. '+str(exc)[:100])
+
     def run(self,fn,done,msg):
         if self.timer.isActive():return
+        self.stock_epoch+=1
         self.main.setEnabled(False)
         self.status.setText(msg)
         if self.compact:self.hint.setText('Syncing…')
@@ -415,7 +498,9 @@ class Window(OverlayMode,QMainWindow):
         self.meta.setText(f"   {c['regionName']} · Region {c['regionId']}    /    Tier {c['tier']} {str(c.get('path') or '').title()}    /    Storage sites: {len(inv['buildings'])}")
         self.results.clear()
         self.results.addItem(c['name']+' · '+c['regionName'],self.cid)
-        self.stamp.setText('Sample plan' if self.demo else datetime.now().strftime('Synced  %H:%M'))
+        self.stock_status('Sample plan' if self.demo else datetime.now().strftime('Auto 30s · %H:%M:%S'),
+                          'Stock checked every 30 seconds. F5 also refreshes skills and research.')
+        if not self.demo:self.auto_timer.start()
         self.tech.clear()
         choices=[t for t in ts if not t['isResearched'] and not t['cannotBeResearched'] and t['status'] in ('available','locked')]
         choices.sort(key=lambda t:(t['status']!='available',t['techType']!='settlement',t['tier']))
@@ -617,6 +702,8 @@ class Window(OverlayMode,QMainWindow):
             self.detail.setText('Keep AtlasMap.exe beside BitClaimAtlas.exe. '+str(exc))
 
     def closeEvent(self,event):
+        self.auto_timer.stop()
+        self.stock_poll.stop()
         if self.map_process and self.map_process.poll() is None:self.map_process.terminate()
         self.target_file.unlink(missing_ok=True)
         self.marker_file.unlink(missing_ok=True)
@@ -683,6 +770,8 @@ class Window(OverlayMode,QMainWindow):
             self.profession.blockSignals(True)
             self.profession.clear()
             self.profession.addItems(['All professions']+sorted({f[2].split('  T')[0] for _,_,f,_ in plan}))
+            if wanted and self.profession.findText(wanted)<0 and self.mode.currentText()==getattr(self,'last_mode',None):
+                self.profession.addItem(wanted)
             self.profession.setCurrentIndex(max(0,self.profession.findText(wanted)))
             self.profession.blockSignals(False)
             wanted=self.profession.currentText()

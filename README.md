@@ -14,6 +14,16 @@ Download [BitClaimAtlas.zip](https://github.com/milkdudz-21/BitClaim-Atlas/relea
 4. Shortages only hides covered lines. Copy list places the research order and missing amounts on the clipboard. Craft rows are planned outputs, so avoid buying both outputs and ingredients.
 5. Sync now updates public stock and research. Reopening refreshes the last claim. Each claim has independent goals and recipe selections in %LOCALAPPDATA%/BitClaimAtlas/plans.json. Enter submits the focused search. No global shortcuts.
 
+## Automatic stock updates
+
+After loading a claim, Atlas checks inventory every 30 seconds in the background in normal and compact modes. Focus your character and leave **Bags** checked to count what you pick up. The remaining amount falls as Bitjita reports your materials. Completed gathering tasks drop off the list. The open map stays on its target.
+
+**Auto 30s** shows the last check time. Your selected stock sources still control totals. If an automatic request fails, Atlas keeps the previous counts, marks them stale and retries. Checks never overlap. A scan or manual refresh can delay the next check. Bitjita data can lag behind the game. Use **F5** to refresh research, claim supplies and skills as well.
+
+| Normal mode after collecting three of ten flowers | Compact mode with four flowers remaining |
+| --- | --- |
+| ![Automatic stock check](screenshots/auto-stock.png) | ![Gathering with map open](screenshots/auto-overlay.png) |
+
 ## Click a gathering task to find nodes
 
 Load your character under **Focus player**, choose an upgrade and click **Scan ingredients**. Open **Gather** and select **Fishing**. Left-click anywhere on a gathering row to slide a map of its source into the top of the planner. For example, Greenhorn Gorbu opens the School of Greenhorn Gorbu. Click another row to update the attached map. Select **Hide map** to restore the full planner controls. The panel expands upward where screen space permits. In compact mode it stays on top with the planner.
@@ -125,7 +135,7 @@ Enter an exact character name under Focus player and press Enter or Load skills.
 
 ## Scope
 
-Coverage counts fully stocked material lines. Supplies include the full reserve before upkeep. Public data may lag or omit storage. Empty inventories count as zero. Unlocked slots are counted even when access is restricted or materials are reserved. Construction deposits, worker time, skills, tools, bonus yields and byproducts are excluded. Recipes are saved snapshots. Re-add buildings and reset recipes after game balance changes. This version has manual sync and clipboard sharing, without a team server.
+Coverage counts fully stocked material lines. Supplies include the full reserve before upkeep. Public data may lag or omit storage. Empty inventories count as zero. Unlocked slots are counted even when access is restricted or materials are reserved. Construction deposits, worker time, skills, tools, bonus yields and byproducts are excluded. Recipes are saved snapshots. Re-add buildings and reset recipes after game balance changes. Atlas supports automatic stock checks, manual full sync and clipboard sharing.
 
 ## Development
 

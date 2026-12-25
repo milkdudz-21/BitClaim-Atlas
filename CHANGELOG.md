@@ -1,5 +1,11 @@
 # BitClaim Atlas changelog
 
+## 1.4.0
+
+- Check inventory every 30 seconds and recalculate shortages in both planner layouts.
+- Keep the map open and preserve the selected task when possible. Discard outdated results after a manual action.
+- Keep previous counts and retry after a failed automatic check.
+
 ## 1.3.0
 
 - Show only gathering sources with confirmed resource or wild creature markers in the current region.
