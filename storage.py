@@ -4,7 +4,7 @@ from collections import Counter,defaultdict
 from planner import api,key
 
 
-VEHICLE = re.compile(r"\b(?:hand\s*cart|cart|wagon)(?:\s*\(?(?:[ivx]+|\d+)\)?)?$",re.I)
+VEHICLE = re.compile(r"\b(?:hand\s*cart|cart|wagon|raft|skiff|clipper|ship|boat|rowboat|sailboat|fishingboat|canoe|dinghy|barge)(?:\s*\(?(?:[ivx]+|\d+)\)?)?$",re.I)
 
 
 def personal_stock(pid):

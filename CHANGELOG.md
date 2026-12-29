@@ -1,5 +1,9 @@
 # BitClaim Atlas changelog
 
+## 1.5.1
+
+- Count unlocked boat items and cargo under Vehicles in inventory and planning, including tiered Clippers, Skiffs, Rafts and Ships.
+
 ## 1.5.0
 
 - Include the focused player's cart and wagon items and cargo in automatic stock checks and gathering calculations.

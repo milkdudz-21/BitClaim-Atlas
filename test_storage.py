@@ -24,12 +24,14 @@ class VehicleTests(unittest.TestCase):
     def test_vehicle_variants_count_together(self):
         names=['Cart','Cart I','Cart II','Cart III','Cart (I)','Cart (II)','Cart (III)',
                'Rickshaw Cart',"Trader's Cart",'Handcart','Wagon','Wagon (I)','Wagon (II)',
-               'Wagon (III)','Wagon II','Wagon III','Wagon 3','Titan Cart']
+               'Wagon (III)','Wagon II','Wagon III','Wagon 3','Titan Cart','Raft (I)','Skiff (IV)','Clipper (I)','Clipper II',
+               'Ship (III)','Fishing Boat 2','Boat','Rowboat']
         def pocket(kind,locked=False):
             return dict(contents=dict(itemId=2,itemType=kind,quantity=3),locked=locked)
         rows=[dict(entityId=str(i),playerOwnerEntityId='8',inventoryName="Example's "+name,
                    pockets=[pocket(0),pocket(1),pocket(0,True)]) for i,name in enumerate(names)]
-        rows.extend([rows[0],dict(rows[0],entityId='101',playerOwnerEntityId='9'),
+        rows.extend([rows[0],dict(rows[0],entityId='101',playerOwnerEntityId='9',inventoryName='Clipper (I)'),
+                     dict(rows[0],entityId='104',inventoryName='Ship Parts'),
                      dict(rows[0],entityId='102',inventoryName='Cart Wheel Set'),
                      dict(rows[0],entityId='103',buildingName='Settlement Stash')])
         with patch('storage.api',side_effect=[dict(inventories=rows),[]]):

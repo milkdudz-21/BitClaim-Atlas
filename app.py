@@ -155,7 +155,7 @@ class Window(OverlayMode,QMainWindow):
         self.filters=[]
         for text in ['Bags','Cache','Vehicles','House','Claim']:
             cb=QCheckBox(text)
-            if text=='Vehicles':cb.setToolTip('Count items and cargo in your carts and wagons')
+            if text=='Vehicles':cb.setToolTip('Count items and cargo in your boats, carts and wagons')
             cb.setChecked(True)
             cb.toggled.connect(self.recount)
             self.filters.append(cb)
