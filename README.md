@@ -2,7 +2,7 @@
 
 [![Watch Infiniteplays in compact mode](docs/trailer.png)](docs/trailer.mp4)
 
-**[Watch the 18-second trailer](docs/trailer.mp4)** · Infiniteplays checks 156 Rocky Aulono in the Clipper, switches to compact inventory and opens a sample gathering map.
+**[Watch the 18-second trailer with music](docs/trailer.mp4)** · Infiniteplays checks 156 Rocky Aulono in the Clipper, switches to compact inventory and opens a sample gathering map.
 
 <img src="assets/claim.svg" width="88" alt="Gold tower inside mint sync arrows">
 

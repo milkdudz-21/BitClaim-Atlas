@@ -1,7 +1,7 @@
 # BitClaim Atlas changelog
 
 ## v1.5.1 trailer
-- Added an 18-second Infiniteplays walkthrough featuring T5 ocean fishing and compact mode. No application changes.
+- Added an 18-second Infiniteplays walkthrough featuring T5 ocean fishing and compact mode. Added an original nautical theme to the trailer. No application changes.
 
 ## 1.5.1
 
