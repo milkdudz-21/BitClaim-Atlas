@@ -1,5 +1,9 @@
 # BitClaim Atlas
 
+[![Watch Infiniteplays in compact mode](docs/trailer.png)](docs/trailer.mp4)
+
+**[Watch the 18-second trailer](docs/trailer.mp4)** · Infiniteplays checks 156 Rocky Aulono in the Clipper, switches to compact inventory and opens a sample gathering map.
+
 <img src="assets/claim.svg" width="88" alt="Gold tower inside mint sync arrows">
 
 Windows planner for BitCraft Online settlements. Compare research and building costs with public storage, find the containers holding a material, and copy a shortage list to your team. Plans are local and read-only with respect to the game.

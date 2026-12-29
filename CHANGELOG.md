@@ -1,5 +1,8 @@
 # BitClaim Atlas changelog
 
+## v1.5.1 trailer
+- Added an 18-second Infiniteplays walkthrough featuring T5 ocean fishing and compact mode. No application changes.
+
 ## 1.5.1
 
 - Count unlocked boat items and cargo under Vehicles in inventory and planning, including tiered Clippers, Skiffs, Rafts and Ships.
